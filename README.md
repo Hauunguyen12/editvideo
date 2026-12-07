@@ -1,6 +1,15 @@
-# Vibe Studio
+# HookForge
+
+> Trình dựng video tốc độ cao dành cho **Affiliate, Creator & Team chạy Ads (Faceless-first)** — gắn thẻ tư liệu theo phễu (`HOOK · LEAD · BODY · CTA · BROLL`), ghép lớp tự do, thêm chữ/hiệu ứng/lọc nền xanh, xem trước mượt bằng proxy 540p và **xuất hàng loạt hàng chục biến thể Hook chỉ với 1 click** ngay trên máy.
 
 Local desktop web editor for hook/body/CTA creative assembly. Media stays in its original location; only SQLite metadata, thumbnails, and rendered exports live in `storage/`.
+
+## Tính năng nổi bật
+
+- **Tư duy Phễu (Funnel Vault):** Phân loại clip ngay trong kho tư liệu (`HOOK`, `LEAD`, `BODY`, `CTA`, `BROLL`, `VO`, `BGM`).
+- **Batch Hook Export + Tail Caching:** Chỉ render phần `BODY → CTA` 1 lần, ghép từng `HOOK` cực nhanh — tối ưu cho dân Aff/Dropship test 10–50 biến thể/ngày.
+- **Đa lớp & Hiệu ứng:** Chỉnh màu, tách nền xanh (Chroma Key), đóng băng khung hình (Freeze), chuyển cảnh đa hướng, Text Overlay căn tâm/vùng an toàn Reels/TikTok, tự động giảm nhạc nền khi có giọng đọc (`Auto-duck BGM`).
+- **Local-first & GPU Accelerated:** Video gốc giữ nguyên tại máy, xử lý bằng FFmpeg + GPU (`NVENC` / `VideoToolbox`), không giới hạn lượt xuất.
 
 ## Run
 
