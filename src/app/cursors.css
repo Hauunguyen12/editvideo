@@ -1,0 +1,85 @@
+/* Native System Cursors: 0ms hardware latency, native OS responsiveness (Figma/Premiere/DaVinci standard) */
+:root {
+  --v-arrow: default;
+  --v-pointer: pointer;
+  --v-grab: grab;
+  --v-grabbing: grabbing;
+  --v-ew: col-resize;
+  --v-ns: row-resize;
+  --v-move: move;
+}
+
+body {
+  cursor: var(--v-arrow);
+}
+
+body button,
+body a,
+body select,
+[role="tab"],
+input[type="checkbox"],
+input[type="range"] {
+  cursor: var(--v-pointer);
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  cursor: text;
+}
+
+button:disabled,
+select:disabled,
+.tl-clip.locked {
+  cursor: not-allowed !important;
+}
+
+.asset-thumb,
+.tl-clip,
+.tl-text-track > button {
+  cursor: var(--v-grab) !important;
+}
+
+.asset-thumb:active,
+.tl-clip:active,
+.tl-text-track > button:active {
+  cursor: var(--v-grabbing) !important;
+}
+
+.tl-trim,
+.tl-text-edge,
+.tl-ruler,
+.tl-playhead,
+.pane-resizer {
+  cursor: var(--v-ew) !important;
+}
+
+.timeline-resizer {
+  cursor: var(--v-ns) !important;
+}
+
+.floating-header,
+.floating-grip,
+.text-drag-box {
+  cursor: var(--v-move) !important;
+}
+
+.floating-header button,
+.asset-thumb button {
+  cursor: var(--v-pointer) !important;
+}
+
+body:has(.tl-trim:active) *,
+body:has(.tl-text-edge:active) *,
+body:has(.tl-ruler:active) *,
+body:has(.pane-resizer:active) * {
+  cursor: var(--v-ew) !important;
+}
+
+body:has(.timeline-resizer:active) * {
+  cursor: var(--v-ns) !important;
+}
+
+body:has(.floating-header:active) * {
+  cursor: var(--v-move) !important;
+}
