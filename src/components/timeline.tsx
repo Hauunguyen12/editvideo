@@ -63,6 +63,8 @@ import {
   TrackId,
   MediaAsset,
   isVisual,
+  getTagColor,
+  resolveProjectTags,
 } from "@/types/timeline";
 import "./timeline.css";
 import { viError } from "@/lib/vi";
@@ -238,6 +240,15 @@ function Block({
   const asset = useStore((s) =>
     s.project.assets.find((a) => a.id === clip.assetId),
   )!;
+  const projectTags = useStore((s) => s.project.tags);
+  const tagColor = useMemo(
+    () =>
+      getTagColor(
+        asset.tag,
+        resolveProjectTags({ tags: projectTags, assets: [asset] }),
+      ),
+    [asset, projectTags],
+  );
   const fps = useStore((s) => s.project.fps);
   const locked = useStore((s) => itemLocked(s.project, clip));
   const selected = useStore(
@@ -399,7 +410,12 @@ function Block({
       <div className="tl-clip-drag" {...attributes} {...listeners}>
         <div className="tl-clip-title">
           {asset.thumbnailUrl && <img src={asset.thumbnailUrl} alt="" />}
-          <b className="tl-funnel">{asset.tag}</b>
+          <b
+            className="tl-funnel"
+            style={{ "--tag-color": tagColor } as React.CSSProperties}
+          >
+            {asset.tag}
+          </b>
           {clip.freezeAt !== undefined && (
             <span className="tl-freeze-tag" title={`Đóng băng tại ${clip.freezeAt.toFixed(2)}s`}>
               ❄

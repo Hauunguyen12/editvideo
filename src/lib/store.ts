@@ -6,7 +6,10 @@ import {
   MediaAsset,
   TimelineClip,
   TrackId,
+  TagDefinition,
   normalize as normalizeTimeline,
+  normalizeTagId,
+  resolveProjectTags,
   clipDuration,
   clipTimelineDuration,
   newProject,
@@ -28,6 +31,9 @@ interface Store {
   patchProject: (p: Partial<ProjectState>) => void;
   addAssets: (a: MediaAsset[]) => void;
   updateAssetTag: (id: string, tag: MediaAsset["tag"]) => void;
+  addTag: (label: string, color: string) => TagDefinition | null;
+  updateTagColor: (id: string, color: string) => void;
+  deleteTag: (id: string, fallbackTag?: string) => void;
   removeAsset: (id: string) => void;
   select: (id: string | null, multi?: boolean) => void;
   selectAll: () => void;
@@ -235,6 +241,64 @@ export const useTimelineStore = create<Store>()(
             ),
           },
         })),
+      addTag: (label, color) => {
+        const id = normalizeTagId(label);
+        if (!id || !/^#[0-9a-f]{6}$/i.test(color)) return null;
+        const current = resolveProjectTags(get().project);
+        if (current.some((t) => t.id === id) || current.length >= 50)
+          return null;
+        const next: TagDefinition = {
+          id,
+          label: label.trim().slice(0, 24) || id,
+          color,
+        };
+        set((s) => ({
+          project: {
+            ...s.project,
+            tags: [...resolveProjectTags(s.project), next],
+          },
+        }));
+        return next;
+      },
+      updateTagColor: (id, color) => {
+        const targetId = normalizeTagId(id);
+        if (!targetId || !/^#[0-9a-f]{6}$/i.test(color)) return;
+        set((s) => ({
+          project: {
+            ...s.project,
+            tags: resolveProjectTags(s.project).map((t) =>
+              t.id === targetId ? { ...t, color } : t,
+            ),
+          },
+        }));
+      },
+      deleteTag: (id, fallbackTag) => {
+        const targetId = normalizeTagId(id);
+        if (!targetId || targetId === "HOOK") return;
+        set((s) => {
+          const current = resolveProjectTags(s.project);
+          const existing = current.find((t) => t.id === targetId);
+          if (!existing || existing.system) return s;
+          const nextTags = current.filter((t) => t.id !== targetId);
+          const fallback =
+            fallbackTag && nextTags.some((t) => t.id === fallbackTag)
+              ? fallbackTag
+              : nextTags.some((t) => t.id === "BODY")
+                ? "BODY"
+                : (nextTags[0]?.id ?? "HOOK");
+          return {
+            project: {
+              ...s.project,
+              tags: nextTags,
+              assets: s.project.assets.map((a) =>
+                normalizeTagId(a.tag) === targetId
+                  ? { ...a, tag: fallback }
+                  : a,
+              ),
+            },
+          };
+        });
+      },
       select: (id, multi = false) =>
         set((s) => {
           const item = [...s.project.clips, ...(s.project.texts ?? [])].find(

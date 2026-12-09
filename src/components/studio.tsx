@@ -30,6 +30,8 @@ import {
   Expand,
   Type,
   Settings2,
+  Tag,
+  Lock,
 } from "lucide-react";
 import { useTimelineStore as useStore, commitTrimGesture, itemLocked } from "@/lib/store";
 import FrameView from "./frame-view";
@@ -71,11 +73,14 @@ import {
   TimelineClip,
   FunnelTag,
   TrackId,
+  TAG_COLOR_PALETTE,
   dimensions,
   projectDuration,
   clipDuration,
+  resolveProjectTags,
+  getTagColor,
+  normalizeTagId,
 } from "@/types/timeline";
-const tags: FunnelTag[] = ["HOOK", "LEAD", "BODY", "CTA", "BROLL", "VO", "BGM"];
 const tc = (s: number) =>
   `${String(Math.floor(s / 60)).padStart(2, "0")}:${(s % 60).toFixed(2).padStart(5, "0")}`;
 async function api(url: string, init?: RequestInit) {
@@ -405,6 +410,10 @@ export default function Studio({ projectId }: { projectId: string }) {
     [staleBuild, setStaleBuild] = useState(false),
     [sync, setSync] = useState("ĐANG TẢI"),
     [filter, setFilter] = useState("ALL"),
+    [managingTags, setManagingTags] = useState(false),
+    [newTagName, setNewTagName] = useState(""),
+    [newTagColor, setNewTagColor] = useState(TAG_COLOR_PALETTE[7]),
+    [tagError, setTagError] = useState(""),
     [query, setQuery] = useState(""),
     [importing, setImporting] = useState(false),
     [paths, setPaths] = useState(""),
@@ -418,6 +427,29 @@ export default function Studio({ projectId }: { projectId: string }) {
     [exports, setExports] = useState<{ file: string; url: string }[]>([]),
     [encoder, setEncoder] = useState("auto");
   const [layout, setLayout] = useState<"right" | "center">("right");
+  const projectTags = useMemo(
+    () => resolveProjectTags(p),
+    [p.tags, p.assets],
+  );
+  const tagColor = (tagId: string) => getTagColor(tagId, projectTags);
+  const handleAddTag = () => {
+    const id = normalizeTagId(newTagName);
+    if (!id) {
+      setTagError("Vui lòng nhập tên tag.");
+      return;
+    }
+    if (projectTags.some((t) => t.id === id)) {
+      setTagError(`Tag "${id}" đã tồn tại.`);
+      return;
+    }
+    const created = s.addTag(newTagName, newTagColor);
+    if (!created) {
+      setTagError("Không thể thêm tag (tối đa 50 tag).");
+      return;
+    }
+    setNewTagName("");
+    setTagError("");
+  };
   const [mockup, setMockup] = useState<MockupMode>("phone"),
     [guides, setGuides] = useState<GuideMode>("none"),
     [previewMode, setPreviewMode] = useState<"smooth" | "precise" | "economy">(
@@ -1350,15 +1382,34 @@ export default function Studio({ projectId }: { projectId: string }) {
             </button>
           </div>
           <div className="tags">
-            {["ALL", ...tags].map((t) => (
+            <button
+              className={filter === "ALL" ? "active" : ""}
+              onClick={() => setFilter("ALL")}
+            >
+              Tất cả
+            </button>
+            {projectTags.map((t) => (
               <button
-                key={t}
-                className={filter === t ? "active" : ""}
-                onClick={() => setFilter(t)}
+                key={t.id}
+                className={"tag-filter-chip" + (filter === t.id ? " active" : "")}
+                style={{ "--tag-color": t.color } as React.CSSProperties}
+                onClick={() => setFilter(t.id)}
               >
-                {t === "ALL" ? "Tất cả" : t}
+                <i className="tag-dot" style={{ backgroundColor: t.color }} />
+                {t.label}
               </button>
             ))}
+            <button
+              className="vault-tags-manage"
+              title="Thêm, xóa hoặc đổi màu thẻ tag"
+              onClick={() => {
+                setTagError("");
+                setManagingTags(true);
+              }}
+            >
+              <Tag size={11} />
+              Tag
+            </button>
             <button
               className={"vault-details-toggle" + (cardDetails ? " active" : "")}
               aria-pressed={cardDetails}
@@ -1420,7 +1471,8 @@ export default function Studio({ projectId }: { projectId: string }) {
                       <Music2 size={32} />
                     )}
                     <select
-                      className={`asset-tag ${a.tag}`}
+                      className="asset-tag"
+                      style={{ "--tag-color": tagColor(a.tag) } as React.CSSProperties}
                       aria-label={`Đổi tag ${a.name}`}
                       value={a.tag}
                       onPointerDown={(e) => e.stopPropagation()}
@@ -1432,8 +1484,10 @@ export default function Studio({ projectId }: { projectId: string }) {
                           setHooks((prev) => prev.filter((id) => id !== a.id));
                       }}
                     >
-                      {tags.map((t) => (
-                        <option key={t}>{t}</option>
+                      {projectTags.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.label}
+                        </option>
                       ))}
                     </select>
                     <span className="asset-time">{tc(a.duration)}</span>
@@ -1498,6 +1552,8 @@ export default function Studio({ projectId }: { projectId: string }) {
                     {cardDetails && (
                       <div className="asset-extra">
                         <select
+                          className="asset-extra-tag"
+                          style={{ "--tag-color": tagColor(a.tag) } as React.CSSProperties}
                           aria-label={`Tag ${a.name}`}
                           value={a.tag}
                           onPointerDown={(e) => e.stopPropagation()}
@@ -1511,8 +1567,10 @@ export default function Studio({ projectId }: { projectId: string }) {
                               );
                           }}
                         >
-                          {tags.map((t) => (
-                            <option key={t}>{t}</option>
+                          {projectTags.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.label}
+                            </option>
                           ))}
                         </select>
                         <small>
@@ -2691,6 +2749,172 @@ export default function Studio({ projectId }: { projectId: string }) {
       {previewAssetId && p.assets.find((a) => a.id === previewAssetId) && (
         <AssetPreview key={previewAssetId} asset={p.assets.find((a) => a.id === previewAssetId)!} onClose={() => setPreviewAssetId(null)} />
       )}
+      <Dialog.Root
+        modal={false}
+        open={managingTags}
+        onOpenChange={setManagingTags}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="modal-backdrop" />
+          <Dialog.Content className="modal tag-manager-modal">
+            <div className="section-heading">
+              <FloatingControls />
+              <span>
+                <Tag size={17} /> Quản lý thẻ Tag
+              </span>
+              <button
+                aria-label="Đóng quản lý tag"
+                onClick={() => setManagingTags(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <Dialog.Title asChild>
+              <h2>Tùy chỉnh thẻ phân loại tư liệu</h2>
+            </Dialog.Title>
+            <Dialog.Description asChild>
+              <p>
+                Thêm tag mới, đổi màu viền đồng bộ giữa Kho tư liệu và Timeline,
+                hoặc xóa tag không dùng. Tag <strong>HOOK</strong> được khóa để
+                bảo vệ tính năng Batch Render.
+              </p>
+            </Dialog.Description>
+            <div className="tag-create-box">
+              <div className="tag-create-row">
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={newTagName}
+                  onChange={(e) => {
+                    setNewTagName(e.target.value);
+                    if (tagError) setTagError("");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddTag();
+                    }
+                  }}
+                  placeholder="Tên tag mới (vd: TESTIMONIAL, DEMO…)"
+                  aria-label="Tên tag mới"
+                />
+                <span
+                  className="tag-preview-badge"
+                  style={{ "--tag-color": newTagColor } as React.CSSProperties}
+                >
+                  {normalizeTagId(newTagName) || "XEM TRƯỚC"}
+                </span>
+                <button className="primary" onClick={handleAddTag}>
+                  <Plus size={14} /> Thêm
+                </button>
+              </div>
+              <div className="tag-swatches">
+                {TAG_COLOR_PALETTE.map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    className={
+                      "tag-swatch" + (newTagColor === hex ? " selected" : "")
+                    }
+                    style={{ backgroundColor: hex }}
+                    aria-label={`Chọn màu ${hex}`}
+                    onClick={() => setNewTagColor(hex)}
+                  />
+                ))}
+                <label className="tag-color-custom" title="Chọn màu tùy ý">
+                  <input
+                    type="color"
+                    value={newTagColor}
+                    onChange={(e) => setNewTagColor(e.target.value)}
+                    aria-label="Màu tùy chọn cho tag mới"
+                  />
+                </label>
+              </div>
+              {tagError && <div className="tag-error">{tagError}</div>}
+            </div>
+            <div className="tag-manager-list">
+              {projectTags.map((t) => {
+                const count = p.assets.filter(
+                  (a) => normalizeTagId(a.tag) === t.id,
+                ).length;
+                return (
+                  <div key={t.id} className="tag-manager-item">
+                    <div className="tag-manager-info">
+                      <span
+                        className="tag-preview-badge"
+                        style={{ "--tag-color": t.color } as React.CSSProperties}
+                      >
+                        {t.label}
+                      </span>
+                      <small>{count} tệp</small>
+                    </div>
+                    <div className="tag-manager-controls">
+                      <div className="tag-swatches compact">
+                        {TAG_COLOR_PALETTE.map((hex) => (
+                          <button
+                            key={hex}
+                            type="button"
+                            className={
+                              "tag-swatch" +
+                              (t.color.toLowerCase() === hex.toLowerCase()
+                                ? " selected"
+                                : "")
+                            }
+                            style={{ backgroundColor: hex }}
+                            aria-label={`Đổi màu ${t.label} sang ${hex}`}
+                            onClick={() => s.updateTagColor(t.id, hex)}
+                          />
+                        ))}
+                        <label
+                          className="tag-color-custom"
+                          title={`Đổi màu tùy ý cho ${t.label}`}
+                        >
+                          <input
+                            type="color"
+                            value={t.color}
+                            onChange={(e) =>
+                              s.updateTagColor(t.id, e.target.value)
+                            }
+                            aria-label={`Màu tùy chọn cho ${t.label}`}
+                          />
+                        </label>
+                      </div>
+                      {t.system ? (
+                        <button
+                          type="button"
+                          className="tag-delete-btn locked"
+                          disabled
+                          title="Tag hệ thống (dùng cho Batch Render), không thể xóa"
+                          aria-label={`${t.label} được khóa`}
+                        >
+                          <Lock size={13} />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="tag-delete-btn"
+                          title={
+                            count > 0
+                              ? `Xóa tag ${t.label} (${count} tệp sẽ chuyển về BODY)`
+                              : `Xóa tag ${t.label}`
+                          }
+                          aria-label={`Xóa tag ${t.label}`}
+                          onClick={() => {
+                            s.deleteTag(t.id);
+                            if (filter === t.id) setFilter("ALL");
+                          }}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
       <Dialog.Root modal={false} open={importing} onOpenChange={setImporting}>
         <Dialog.Portal>
           <Dialog.Overlay className="modal-backdrop" />

@@ -1,5 +1,77 @@
-export type FunnelTag =
-  "HOOK" | "LEAD" | "BODY" | "CTA" | "BROLL" | "VO" | "BGM";
+export type FunnelTag = string;
+export interface TagDefinition {
+  id: string;
+  label: string;
+  color: string;
+  system?: boolean;
+}
+export const TAG_COLOR_PALETTE: string[] = [
+  "#f59e0b", // Amber (HOOK)
+  "#3b82f6", // Blue (LEAD)
+  "#94a3b8", // Slate (BODY)
+  "#10b981", // Emerald (CTA)
+  "#a855f7", // Purple (BROLL)
+  "#06b6d4", // Cyan (VO)
+  "#ec4899", // Pink (BGM)
+  "#f43f5e", // Rose
+  "#f97316", // Orange
+  "#84cc16", // Lime
+];
+export const DEFAULT_TAGS: TagDefinition[] = [
+  { id: "HOOK", label: "HOOK", color: "#f59e0b", system: true },
+  { id: "LEAD", label: "LEAD", color: "#3b82f6" },
+  { id: "BODY", label: "BODY", color: "#94a3b8" },
+  { id: "CTA", label: "CTA", color: "#10b981" },
+  { id: "BROLL", label: "BROLL", color: "#a855f7" },
+  { id: "VO", label: "VO", color: "#06b6d4" },
+  { id: "BGM", label: "BGM", color: "#ec4899" },
+];
+export function normalizeTagId(raw: string): string {
+  return raw.trim().replace(/\s+/g, " ").toUpperCase().slice(0, 24);
+}
+export function resolveProjectTags(
+  p?: Pick<ProjectState, "tags" | "assets"> | null,
+): TagDefinition[] {
+  const source = p?.tags && p.tags.length > 0 ? p.tags : DEFAULT_TAGS;
+  const seen = new Set<string>();
+  const result: TagDefinition[] = [];
+  for (const t of source) {
+    const id = normalizeTagId(t.id);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    result.push({
+      id,
+      label: (t.label || id).trim().slice(0, 24) || id,
+      color: /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : "#94a3b8",
+      ...(id === "HOOK" || t.system ? { system: true } : {}),
+    });
+  }
+  if (!seen.has("HOOK")) {
+    seen.add("HOOK");
+    result.unshift({ ...DEFAULT_TAGS[0] });
+  }
+  for (const a of p?.assets ?? []) {
+    const id = normalizeTagId(a.tag || "");
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const preset = DEFAULT_TAGS.find((d) => d.id === id);
+    result.push(
+      preset ? { ...preset } : { id, label: id, color: "#94a3b8" },
+    );
+  }
+  return result;
+}
+export function getTagColor(
+  tagId: string,
+  tags: TagDefinition[] = DEFAULT_TAGS,
+): string {
+  const id = normalizeTagId(tagId);
+  return (
+    tags.find((t) => t.id === id)?.color ??
+    DEFAULT_TAGS.find((t) => t.id === id)?.color ??
+    "#94a3b8"
+  );
+}
 export type TransitionType =
   | "none"
   | "fade"
@@ -74,6 +146,7 @@ export interface ProjectState {
   magnetic?: boolean;
   visualTracks?: TrackId[];
   lockedGroups?: string[];
+  tags?: TagDefinition[];
 }
 export interface TextOverlay {
   id: string;

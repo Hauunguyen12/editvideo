@@ -266,11 +266,15 @@
 }
 .tl-funnel {
   font:
-    calc(8.5px * var(--ui, 1)) "JetBrains Mono",
+    700 calc(8.5px * var(--ui, 1)) "JetBrains Mono",
     monospace;
-  color: #cbd5e1;
-  letter-spacing: 0.5px;
-  font-weight: 600;
+  background: #090a0d;
+  color: #ffffff;
+  border: 1px solid var(--tag-color, #94a3b8);
+  box-shadow: inset 2.5px 0 0 var(--tag-color, #94a3b8);
+  border-radius: 3px;
+  padding: 1px 4px 1px 6px;
+  letter-spacing: 0.4px;
   flex-shrink: 0;
 }
 .tl-clip-title span {

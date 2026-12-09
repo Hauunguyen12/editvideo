@@ -309,24 +309,18 @@ a {
   position: absolute;
   left: 5px;
   top: 5px;
-  background: rgba(9, 10, 13, 0.85);
+  background: #090a0d;
   color: #ffffff;
   font:
-    7px "JetBrains Mono",
+    700 8px "JetBrains Mono",
     monospace;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  padding: 3px 5px;
+  letter-spacing: 0.4px;
+  border: 1px solid var(--tag-color, #94a3b8);
+  box-shadow:
+    inset 3px 0 0 var(--tag-color, #94a3b8),
+    0 2px 6px rgba(0, 0, 0, 0.55);
+  padding: 3px 6px 3px 8px;
   border-radius: 4px;
-}
-.asset-tag.HOOK {
-  color: #fbbf24;
-  border-color: rgba(251, 191, 36, 0.3);
-  background: rgba(251, 191, 36, 0.15);
-}
-.asset-tag.CTA {
-  color: #34d399;
-  border-color: rgba(52, 211, 153, 0.3);
-  background: rgba(52, 211, 153, 0.15);
 }
 .asset-time {
   position: absolute;

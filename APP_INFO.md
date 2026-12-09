@@ -1,14 +1,14 @@
-# Vibe Studio (`editvideo`) — Tài Liệu Tổng Quan Toàn Diện
+# HookForge (`editvideo`) — Tài Liệu Tổng Quan Toàn Diện
 
-> **Phiên bản:** `1.0.0`  
-> **Loại ứng dụng:** Trình dựng video Direct-Response (DR) chạy local trên máy tính (Hook / Lead / Body / CTA creative assembly)  
+> **Phiên bản:** `1.0.0` (trước đây là *Vibe Studio*)  
+> **Loại ứng dụng:** Trình dựng video Direct-Response (DR) chạy local trên máy tính dành cho **Affiliate, Creator & Team chạy Ads (Faceless-first)** (Hook / Lead / Body / CTA creative assembly)  
 > **Địa chỉ mặc định:** `http://127.0.0.1:3000` (chỉ lắng nghe loopback nội bộ)
 
 ---
 
 ## 1. Tổng Quan & Triết Lý Thiết Kế
 
-**Vibe Studio** là ứng dụng web dựng video cục bộ (*local-first*) chuyên biệt cho quy trình sản xuất video quảng cáo / direct-response theo cấu trúc **HOOK → LEAD → BODY → CTA**.
+**HookForge** là ứng dụng web dựng video cục bộ (*local-first*) chuyên biệt cho quy trình sản xuất video quảng cáo / direct-response theo cấu trúc **HOOK → LEAD → BODY → CTA**.
 
 - **Không upload file gốc lên cloud:** Tư liệu (video, âm thanh, ảnh) giữ nguyên tại vị trí gốc trên ổ đĩa. Ứng dụng chỉ lưu metadata, lịch sử phiên bản trong SQLite và cache/thumbnail/proxy/file xuất trong thư mục `storage/`.
 - **Hai engine phối hợp:**

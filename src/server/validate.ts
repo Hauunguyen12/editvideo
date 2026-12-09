@@ -39,6 +39,27 @@ export function validateProject(p: ProjectState) {
       p.lockedGroups.some((v) => typeof v !== "string"))
   )
     fail();
+  if (p.tags !== undefined) {
+    if (!Array.isArray(p.tags) || p.tags.length > 50) fail();
+    const tagIds = new Set<string>();
+    for (const t of p.tags) {
+      if (
+        !t ||
+        typeof t.id !== "string" ||
+        !t.id.trim() ||
+        t.id.length > 32 ||
+        tagIds.has(t.id) ||
+        typeof t.label !== "string" ||
+        !t.label.trim() ||
+        t.label.length > 32 ||
+        typeof t.color !== "string" ||
+        !/^#[0-9a-f]{6}$/i.test(t.color) ||
+        (t.system !== undefined && typeof t.system !== "boolean")
+      )
+        fail();
+      tagIds.add(t.id);
+    }
+  }
   const ids = new Set<string>(),
     clipIds = new Set<string>();
   if (p.texts !== undefined) {
@@ -80,7 +101,9 @@ export function validateProject(p: ProjectState) {
       typeof a.name !== "string" ||
       typeof a.localPath !== "string" ||
       !["video", "audio", "image"].includes(a.type) ||
-      !["HOOK", "LEAD", "BODY", "CTA", "BROLL", "VO", "BGM"].includes(a.tag) ||
+      typeof a.tag !== "string" ||
+      !a.tag.trim() ||
+      a.tag.length > 32 ||
       !Number.isFinite(a.duration) ||
       a.duration <= 0
     )
